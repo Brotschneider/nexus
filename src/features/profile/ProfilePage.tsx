@@ -33,7 +33,7 @@ export function ProfilePage() {
     <div className="space-y-5 sm:space-y-6">
       <Panel className="overflow-hidden">
         <div className="flex flex-col items-center gap-5 text-center sm:flex-row sm:text-left">
-          <PlayerAvatar name={p.username} level={p.level} size="lg" />
+          <PlayerAvatar name={p.username} level={p.level} species={p.avatar_species} size="lg" />
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-center gap-2 sm:justify-start">
               <h1 className="truncate text-3xl font-semibold">{p.username}</h1>

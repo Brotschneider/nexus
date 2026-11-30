@@ -1,6 +1,7 @@
 import { motion } from "motion/react";
 import { Check, Gift, Sparkles } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { ChestArt } from "@/components/game/ChestArt";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/components/ui/cn";
 import { Amount } from "@/components/ui/Currency";
@@ -9,6 +10,8 @@ import { Panel } from "@/components/ui/Panel";
 import { RuneCircle } from "@/components/ui/RuneCircle";
 import { api } from "@/lib/api";
 import type { DailyClaimResult, LoginRewardDay } from "@/lib/types";
+import { useCatalog } from "@/state/catalog";
+import { usePets } from "@/state/pets";
 import { useCelebrate } from "@/state/celebrate";
 import { useSession } from "@/state/session";
 import { toast } from "@/state/toast";
@@ -17,13 +20,10 @@ export function DailyRewards() {
   const player = useSession((s) => s.player);
   const setPlayer = useSession((s) => s.setPlayer);
   const queueLevelUps = useCelebrate((s) => s.queueLevelUps);
-  const [days, setDays] = useState<LoginRewardDay[] | null>(null);
+  const days = useCatalog((s) => s.catalog?.login_rewards ?? null);
+  const chestNames = useCatalog((s) => s.chests);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<DailyClaimResult | null>(null);
-
-  useEffect(() => {
-    api.loginRewards().then(setDays, (e: Error) => toast.error("Couldn't load daily rewards", e.message));
-  }, []);
 
   if (!player) return null;
   const { daily } = player;
@@ -36,6 +36,7 @@ export function DailyRewards() {
       const r = await api.claimDaily();
       setPlayer(r.state);
       setResult(r);
+      if (r.reward.chest) usePets.setState({ chests: null });
     } catch (e) {
       toast.error("Couldn't claim reward", (e as Error).message);
     } finally {
@@ -72,9 +73,13 @@ export function DailyRewards() {
               <span className={cn("text-[11px] font-semibold uppercase tracking-wider", isNext ? "text-arcane-bright" : "text-faint")}>
                 Day {d.day}
               </span>
-              <div className={cn("grid size-10 place-items-center rounded-full", big ? "bg-gold/15 text-gold" : "bg-white/5 text-muted")}>
-                {done ? <Check className="size-5 text-success" /> : big ? <Sparkles className="size-5" /> : <Gift className="size-5" />}
-              </div>
+              {d.chest && !done ? (
+                <ChestArt type={d.chest} className="size-10" />
+              ) : (
+                <div className={cn("grid size-10 place-items-center rounded-full", big ? "bg-gold/15 text-gold" : "bg-white/5 text-muted")}>
+                  {done ? <Check className="size-5 text-success" /> : big ? <Sparkles className="size-5" /> : <Gift className="size-5" />}
+                </div>
+              )}
               {days ? (
                 <div className="flex flex-col items-center gap-0.5 text-xs">
                   <Amount kind="coins" amount={d.coins} />
@@ -133,6 +138,12 @@ export function DailyRewards() {
               {[
                 <Amount key="c" kind="coins" amount={result.reward.coins} className="text-lg" />,
                 result.reward.gems > 0 && <Amount key="g" kind="gems" amount={result.reward.gems} className="text-lg" />,
+                result.reward.chest && (
+                  <span key="ch" className="inline-flex items-center gap-1.5 text-lg font-semibold">
+                    <ChestArt type={result.reward.chest} className="size-7" />
+                    {chestNames[result.reward.chest]?.name ?? "Chest"}
+                  </span>
+                ),
                 <span key="x" className="text-lg font-semibold text-cyan">+{result.reward.xp} XP</span>,
               ]
                 .filter(Boolean)

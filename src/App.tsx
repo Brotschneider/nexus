@@ -5,6 +5,8 @@ import { AppShell } from "@/components/layout/AppShell";
 import { LevelUpOverlay } from "@/components/LevelUpOverlay";
 import { Toaster } from "@/components/ui/Toaster";
 import { AuthPage } from "@/features/auth/AuthPage";
+import { ChestsPage } from "@/features/chests/ChestsPage";
+import { CollectionPage } from "@/features/collection/CollectionPage";
 import { HomePage } from "@/features/home/HomePage";
 import { ProfilePage } from "@/features/profile/ProfilePage";
 import { ConfigMissingScreen, LoadErrorScreen, NotFoundPage, SplashScreen } from "@/features/system/Screens";
@@ -41,6 +43,8 @@ const router = createBrowserRouter(
           element: <AppShell />,
           children: [
             { index: true, element: <HomePage /> },
+            { path: "collection", element: <CollectionPage /> },
+            { path: "chests", element: <ChestsPage /> },
             { path: "profile", element: <ProfilePage /> },
             { path: "*", element: <NotFoundPage /> },
           ],

@@ -1,4 +1,4 @@
-import { House, UserRound, type LucideIcon } from "lucide-react";
+import { House, LayoutGrid, Package, UserRound, type LucideIcon } from "lucide-react";
 
 export interface NavItem {
   to: string;
@@ -11,5 +11,7 @@ export interface NavItem {
 /** Only sections that are actually playable appear here; new phases add entries. */
 export const navItems: NavItem[] = [
   { to: "/", label: "Nexus", icon: House, mobile: true },
+  { to: "/collection", label: "Collection", icon: LayoutGrid, mobile: true },
+  { to: "/chests", label: "Chests", icon: Package, mobile: true },
   { to: "/profile", label: "Profile", icon: UserRound, mobile: true },
 ];

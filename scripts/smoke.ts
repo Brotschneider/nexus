@@ -42,10 +42,12 @@ async function shot(page: Page, name: string) {
 
 const browser = await chromium.launch({ channel: "msedge", headless: true });
 const consoleErrors: string[] = [];
+const openPages: Page[] = [];
 try {
   // ---------- Desktop: register through the UI ----------
   const desktop = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await desktop.newPage();
+  openPages.push(page);
   page.on("console", (m) => m.type() === "error" && consoleErrors.push(m.text()));
   page.on("pageerror", (e) => consoleErrors.push(String(e)));
 
@@ -59,8 +61,8 @@ try {
   await shot(page, "01-register-desktop");
   await page.getByRole("button", { name: "Create my account" }).click();
 
-  await page.getByRole("heading", { name: username }).waitFor({ timeout: 15000 });
-  check("registration logs in and shows the home hub", true);
+  await page.getByRole("heading", { name: "Choose your first companion" }).waitFor({ timeout: 15000 });
+  check("registration logs in and shows the starter choice", true);
   await shot(page, "02-home-desktop");
 
   // ---------- Daily reward (server-validated) ----------
@@ -73,6 +75,55 @@ try {
   check("daily reward claimed once, button locks", await claimedBtn.isDisabled());
   const coinsTitle = await page.locator('[title^="Coins:"]').first().getAttribute("title");
   check("wallet shows 500 + 150 coins", coinsTitle === "Coins: 650", coinsTitle ?? "");
+
+
+  // ---------- Phase 2: starter, chests, collection ----------
+  await page.getByRole("button", { name: /cindrel/i }).first().click();
+  await page.getByRole("button", { name: "Bind Cindrel" }).click();
+  await page.getByText("joined your team").waitFor({ timeout: 10000 });
+  await shot(page, "10-starter-bound");
+  await page.getByRole("button", { name: "Open my chests" }).click();
+  await page.getByRole("heading", { name: "Chests", exact: true }).waitFor();
+  await page.getByText("Arcane Chest").first().waitFor();
+  await shot(page, "11-chests-desktop");
+  for (let i = 0; i < 2; i++) {
+    await page.getByRole("button", { name: "Open", exact: true }).first().click();
+    await page.getByRole("button", { name: "Open chest" }).click({ force: true });
+    const done = page.getByRole("button", { name: /Awesome|Done for now/ });
+    await done.waitFor({ timeout: 15000 });
+    await shot(page, `12-chest-reveal-${i}`);
+    await done.click();
+    await page.waitForTimeout(400);
+  }
+  check("welcome chests open with server rolls", true);
+  await page.getByRole("button", { name: /350 · Buy & open/ }).click();
+  await page.getByRole("button", { name: "Open chest" }).click({ force: true });
+  await page.getByRole("button", { name: /Awesome|Done for now/ }).click({ timeout: 15000 });
+  check("buy & open a Rift Chest with coins", true);
+
+  await page.getByRole("link", { name: "Collection" }).first().click();
+  await page.getByText("Team power").waitFor();
+  await page.waitForTimeout(800);
+  const petCount = await page.locator('main button[aria-label*=", level "]').count();
+  check("collection lists every pet (4 + team slot)", petCount >= 5, `${petCount} cards`);
+  await shot(page, "13-collection-desktop");
+  await page.locator('main .grid button[aria-label*=", level "]').last().click();
+  await page.getByText(/Strong vs/).waitFor();
+  await shot(page, "14-pet-detail");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Edit team" }).click();
+  const unpicked = page.locator('[role="dialog"] button[aria-pressed="false"]');
+  await unpicked.first().click();
+  await unpicked.first().click();
+  await page.getByRole("button", { name: /Save team \(3\/3\)/ }).click();
+  await page.getByText("Team saved").waitFor({ timeout: 10000 });
+  check("team of three saved on the server", true);
+  await page.getByRole("tab", { name: "Codex" }).click();
+  await page.getByText("Discovered").waitFor();
+  await shot(page, "15-codex");
+  await page.getByRole("link", { name: "Nexus" }).first().click();
+  await page.getByRole("heading", { name: username }).waitFor();
+  await shot(page, "16-home-with-team");
 
   // ---------- Profile ----------
   await page.getByRole("link", { name: "Profile" }).first().click();
@@ -92,6 +143,7 @@ try {
     hasTouch: true,
   });
   const m = await mobile.newPage();
+  openPages.push(m);
   m.on("pageerror", (e) => consoleErrors.push(String(e)));
   await m.goto(appUrl);
   await shot(m, "05-signin-mobile");
@@ -104,6 +156,12 @@ try {
   const overflow = await m.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   check("no horizontal overflow on a 390px phone", overflow <= 0, `overflow ${overflow}px`);
   await shot(m, "06-home-mobile");
+  await m.getByRole("link", { name: "Collection" }).first().click();
+  await m.getByText("Team power").waitFor();
+  await shot(m, "07-collection-mobile");
+  await m.getByRole("link", { name: "Chests" }).first().click();
+  await m.getByRole("heading", { name: "Chests", exact: true }).waitFor();
+  await shot(m, "08-chests-mobile");
 
   // ---------- Security: direct writes must be rejected ----------
   const sb = createClient(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: false } });
@@ -124,7 +182,9 @@ try {
 
   check("no console errors", consoleErrors.length === 0, consoleErrors.slice(0, 3).join(" | "));
 } catch (e) {
-  check("smoke run", false, (e as Error).message.split("\n")[0]);
+  check("smoke run", false, (e as Error).message.split("\n").slice(0, 3).join(" "));
+  for (const [i, pg] of openPages.entries()) await pg.screenshot({ path: join(shots, `fail-${i}.png`) }).catch(() => undefined);
+  if (consoleErrors.length) console.log("console:", consoleErrors.slice(0, 5).join(" | "));
 } finally {
   await browser.close();
 }

@@ -73,7 +73,7 @@ function Sidebar() {
       {p && (
         <div className="m-3 rounded-2xl border border-line bg-panel/70 p-4">
           <div className="flex items-center gap-3">
-            <PlayerAvatar name={p.username} size="sm" />
+            <PlayerAvatar name={p.username} species={p.avatar_species} size="sm" />
             <div className="min-w-0 flex-1">
               <p className="truncate font-semibold">{p.username}</p>
               <p className="text-xs text-faint">Level {p.level}</p>
@@ -116,7 +116,7 @@ function TopBar() {
           <CurrencyPill kind="gems" amount={wallet.gems} />
           <CurrencyPill kind="essence" amount={wallet.essence} className="hidden sm:inline-flex" />
           <NavLink to="/profile" className="ml-1 lg:hidden" aria-label="Your profile">
-            <PlayerAvatar name={p.username} level={p.level} size="sm" />
+            <PlayerAvatar name={p.username} level={p.level} species={p.avatar_species} size="sm" />
           </NavLink>
         </div>
       </div>
