@@ -1,0 +1,17 @@
+# Supabase settings for NEXUS. Only the settings listed here are sent by
+# `npm run db:config` (supabase config push).
+project_id = "nexus"
+
+[auth]
+# Public address of the game. Update after the first deployment.
+site_url = "https://brotschneider.github.io/nexus/"
+additional_redirect_urls = ["http://localhost:5173/**", "http://localhost:4173/**"]
+enable_signup = true
+minimum_password_length = 8
+jwt_expiry = 3600
+
+[auth.email]
+# Players can sign up without a confirmation mail: Supabase's free built-in
+# mailer only delivers to the project owner's address.
+enable_signup = true
+enable_confirmations = false
