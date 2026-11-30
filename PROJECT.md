@@ -113,6 +113,7 @@ dev/art.html    Entwickler-Galerie aller Kreaturen in 3 Stufen (localhost:5173/d
 - E-Mail-Adressen werden nicht bestätigt (siehe oben).
 - Zufall für Truhen kommt aus Postgres `random()` (für ein Freundesspiel ausreichend, nicht kryptografisch). Kein Pity-System (geplant).
 - Das Supabase-Projekt heißt noch „Brotschneider's Project“ (Umbenennen im Dashboard optional).
+- Neuladen einer Unterseite (z. B. `/nexus/profile`) liefert GitHub Pages über `404.html` aus: Die Seite funktioniert, der Browser loggt aber einen 404. Lässt sich nur mit Hash-URLs oder einem anderen Hoster vermeiden.
 
 ## 8. Befehle
 
