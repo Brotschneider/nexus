@@ -13,5 +13,5 @@ jwt_expiry = 3600
 [auth.email]
 # Players can sign up without a confirmation mail: Supabase's free built-in
 # mailer only delivers to the project owner's address.
-enable_signup = true
+enabled = true
 enable_confirmations = false
