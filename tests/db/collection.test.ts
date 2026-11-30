@@ -152,7 +152,7 @@ describe("Collection: starter, chests, pets, team", () => {
     assert.ok(rel.essence >= 5);
     assert.equal((await t.wallet(alice)).essence, before.essence + rel.essence);
     // The codex keeps the species even after release.
-    const codex = await t.as(alice, `select 1 from public.player_species where species_id = '${extra.species_id}'`);
+    const codex = await t.as(alice, `select 1 from public.player_species where owner_id = '${alice}' and species_id = '${extra.species_id}'`);
     assert.equal(codex.length, 1);
   });
 
